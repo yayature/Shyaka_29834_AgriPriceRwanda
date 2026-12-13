@@ -103,6 +103,14 @@ The dashboard will complement the database by making information easier to view 
 - The quality of analysis depends on the availability, completeness, and reliability of the price records.
 - The system will analyze recorded data and will not guarantee future market prices or farmers' profits.
 
+## Phase I – Business Process Modeling
+
+**Selected business process:** Price Information Management. A price data collector submits a price record (product, market, price, date). The administrator reviews it and decides whether it is valid. Valid records are passed through the AgriPrice application and inserted into the Oracle database, where they become available for price comparison and analysis. Invalid records are rejected with a note and returned to the collector, who corrects and resubmits them. The process covers the CREATE, RETRIEVE, and UPDATE database operations.
+
+**Modeling tool:** draw.io (diagrams.net), using swimlanes for the collector, administrator, AgriPrice application, and Oracle database.
+
+**Published diagram link:** https://drive.google.com/file/d/1ejX70XpIyatNLGkKZwRrmcf-69ku4E0r/view?usp=sharing
+
 ## References
 
 Research papers, reports, datasets, existing systems, and technical documentation are documented in `docs/research/research_log.md`.

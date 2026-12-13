@@ -1,0 +1,307 @@
+
+/*
+    ============================================================
+    Project: AgriPrice Rwanda
+    File: 07_load_tables.sql
+    Student ID: 29834
+    Purpose: Load transformed staging data into destination tables
+    Source: STG_RTFP_RAW
+    ============================================================
+
+    IMPORTANT:
+    - Execute this script only when destination tables are empty.
+    - Primary keys are generated automatically using IDENTITY.
+    - Parent tables are populated before child tables.
+*/
+
+
+-- ============================================================
+-- 1. LOAD PROVINCE
+-- ============================================================
+
+INSERT INTO PROVINCE (PROVINCE_NAME)
+SELECT DISTINCT TRIM(ADM1)
+FROM STG_RTFP_RAW
+WHERE ADM1 IS NOT NULL
+  AND TRIM(ADM1) <> 'Market Average';
+
+
+-- ============================================================
+-- 2. LOAD DISTRICT
+-- ============================================================
+
+INSERT INTO DISTRICT (
+    DISTRICT_NAME,
+    PROVINCE_ID
+)
+SELECT DISTINCT
+    TRIM(s.ADM2),
+    p.PROVINCE_ID
+FROM STG_RTFP_RAW s
+JOIN PROVINCE p
+    ON p.PROVINCE_NAME = TRIM(s.ADM1)
+WHERE s.ADM2 IS NOT NULL
+  AND TRIM(s.ADM2) NOT IN (
+      'Market Average',
+      'Administrative unit not available'
+  );
+
+
+-- ============================================================
+-- 3. LOAD MARKET
+-- ============================================================
+
+INSERT INTO MARKET (
+    GEO_ID,
+    MARKET_NAME,
+    DISTRICT_ID,
+    LATITUDE,
+    LONGITUDE,
+    LOCATION_TYPE
+)
+WITH MARKET_DATA AS (
+    SELECT
+        GEO_ID,
+        MAX(TRIM(MKT_NAME)) AS MARKET_NAME,
+        MAX(TRIM(ADM2)) AS DISTRICT_NAME,
+        MAX(LAT) AS LAT,
+        MAX(LON) AS LON
+    FROM STG_RTFP_RAW
+    GROUP BY GEO_ID
+)
+SELECT
+    md.GEO_ID,
+    md.MARKET_NAME,
+    d.DISTRICT_ID,
+    TO_NUMBER(md.LAT),
+    TO_NUMBER(md.LON),
+    CASE
+        WHEN md.MARKET_NAME = 'Market Average'
+        THEN 'AGGREGATE'
+        ELSE 'PHYSICAL_MARKET'
+    END
+FROM MARKET_DATA md
+LEFT JOIN DISTRICT d
+    ON d.DISTRICT_NAME = md.DISTRICT_NAME;
+
+
+-- ============================================================
+-- 4. LOAD PRODUCT
+-- ============================================================
+
+INSERT INTO PRODUCT (
+    PRODUCT_NAME
+)
+SELECT 'BANANAS' FROM DUAL
+UNION ALL SELECT 'BEANS' FROM DUAL
+UNION ALL SELECT 'CABBAGE' FROM DUAL
+UNION ALL SELECT 'CASSAVA' FROM DUAL
+UNION ALL SELECT 'CASSAVA FLOUR' FROM DUAL
+UNION ALL SELECT 'CASSAVA LEAVES' FROM DUAL
+UNION ALL SELECT 'MAIZE' FROM DUAL
+UNION ALL SELECT 'MAIZE FAO' FROM DUAL
+UNION ALL SELECT 'MAIZE FLOUR' FROM DUAL
+UNION ALL SELECT 'BEEF' FROM DUAL
+UNION ALL SELECT 'POTATOES' FROM DUAL
+UNION ALL SELECT 'RICE' FROM DUAL
+UNION ALL SELECT 'SORGHUM' FROM DUAL;
+
+
+-- ============================================================
+-- 5. LOAD MARKET_PRICE_RECORD
+-- ============================================================
+
+INSERT INTO MARKET_PRICE_RECORD (
+    MARKET_ID,
+    PRICE_DATE,
+    CURRENCY,
+    START_DENSE_DATA,
+    LAST_SURVEY_POINT,
+    DATA_COVERAGE,
+    DATA_COVERAGE_RECENT,
+    INDEX_CONFIDENCE_SCORE,
+    SPATIALLY_INTERPOLATED
+)
+SELECT
+    m.MARKET_ID,
+    TO_DATE(s.PRICE_DATE, 'YYYY-MM-DD'),
+    s.CURRENCY,
+    s.START_DENSE_DATA,
+    s.LAST_SURVEY_POINT,
+    TO_NUMBER(s.DATA_COVERAGE),
+    TO_NUMBER(s.DATA_COVERAGE_RECENT),
+    TO_NUMBER(s.INDEX_CONFIDENCE_SCORE),
+    s.SPATIALLY_INTERPOLATED
+FROM STG_RTFP_RAW s
+JOIN MARKET m
+    ON m.GEO_ID = s.GEO_ID;
+
+
+-- ============================================================
+-- 6. LOAD PRODUCT_PRICE
+-- ============================================================
+
+INSERT INTO PRODUCT_PRICE (
+    RECORD_ID,
+    PRODUCT_ID,
+    OBSERVED_PRICE,
+    OPEN_VALUE,
+    HIGH_VALUE,
+    LOW_VALUE,
+    CLOSE_VALUE,
+    INFLATION,
+    TRUST
+)
+WITH PRODUCT_DATA AS (
+
+    SELECT GEO_ID, PRICE_DATE, 'BANANAS' PRODUCT_NAME,
+           BANANAS PRICE, O_BANANAS O_VAL, H_BANANAS H_VAL,
+           L_BANANAS L_VAL, C_BANANAS C_VAL,
+           INFLATION_BANANAS INF_VAL, TRUST_BANANAS TRUST_VAL
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'BEANS',
+           BEANS, O_BEANS, H_BEANS, L_BEANS, C_BEANS,
+           INFLATION_BEANS, TRUST_BEANS
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'CABBAGE',
+           CABBAGE, O_CABBAGE, H_CABBAGE, L_CABBAGE, C_CABBAGE,
+           INFLATION_CABBAGE, TRUST_CABBAGE
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'CASSAVA',
+           CASSAVA, O_CASSAVA, H_CASSAVA, L_CASSAVA, C_CASSAVA,
+           INFLATION_CASSAVA, TRUST_CASSAVA
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'CASSAVA FLOUR',
+           CASSAVA_FLOUR, O_CASSAVA_FLOUR, H_CASSAVA_FLOUR,
+           L_CASSAVA_FLOUR, C_CASSAVA_FLOUR,
+           INFLATION_CASSAVA_FLOUR, TRUST_CASSAVA_FLOUR
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'CASSAVA LEAVES',
+           CASSAVA_LEAVES, O_CASSAVA_LEAVES, H_CASSAVA_LEAVES,
+           L_CASSAVA_LEAVES, C_CASSAVA_LEAVES,
+           INFLATION_CASSAVA_LEAVES, TRUST_CASSAVA_LEAVES
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'MAIZE',
+           MAIZE, O_MAIZE, H_MAIZE, L_MAIZE, C_MAIZE,
+           INFLATION_MAIZE, TRUST_MAIZE
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'MAIZE FAO',
+           MAIZE_FAO, O_MAIZE_FAO, H_MAIZE_FAO, L_MAIZE_FAO,
+           C_MAIZE_FAO, INFLATION_MAIZE_FAO, TRUST_MAIZE_FAO
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'MAIZE FLOUR',
+           MAIZE_FLOUR, O_MAIZE_FLOUR, H_MAIZE_FLOUR,
+           L_MAIZE_FLOUR, C_MAIZE_FLOUR,
+           INFLATION_MAIZE_FLOUR, TRUST_MAIZE_FLOUR
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'BEEF',
+           MEAT_BEEF, O_MEAT_BEEF, H_MEAT_BEEF, L_MEAT_BEEF,
+           C_MEAT_BEEF, INFLATION_MEAT_BEEF, TRUST_MEAT_BEEF
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'POTATOES',
+           POTATOES, O_POTATOES, H_POTATOES, L_POTATOES,
+           C_POTATOES, INFLATION_POTATOES, TRUST_POTATOES
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'RICE',
+           RICE, O_RICE, H_RICE, L_RICE, C_RICE,
+           INFLATION_RICE, TRUST_RICE
+    FROM STG_RTFP_RAW
+
+    UNION ALL
+
+    SELECT GEO_ID, PRICE_DATE, 'SORGHUM',
+           SORGHUM, O_SORGHUM, H_SORGHUM, L_SORGHUM,
+           C_SORGHUM, INFLATION_SORGHUM, TRUST_SORGHUM
+    FROM STG_RTFP_RAW
+)
+
+SELECT
+    r.RECORD_ID,
+    p.PRODUCT_ID,
+    TO_NUMBER(d.PRICE),
+    TO_NUMBER(d.O_VAL),
+    TO_NUMBER(d.H_VAL),
+    TO_NUMBER(d.L_VAL),
+    TO_NUMBER(d.C_VAL),
+    TO_NUMBER(d.INF_VAL),
+    TO_NUMBER(d.TRUST_VAL)
+FROM PRODUCT_DATA d
+JOIN MARKET m
+    ON m.GEO_ID = d.GEO_ID
+JOIN MARKET_PRICE_RECORD r
+    ON r.MARKET_ID = m.MARKET_ID
+   AND r.PRICE_DATE = TO_DATE(d.PRICE_DATE, 'YYYY-MM-DD')
+JOIN PRODUCT p
+    ON p.PRODUCT_NAME = d.PRODUCT_NAME
+WHERE d.PRICE IS NOT NULL;
+
+
+-- ============================================================
+-- 7. LOAD FOOD_PRICE_INDEX
+-- ============================================================
+
+INSERT INTO FOOD_PRICE_INDEX (
+    RECORD_ID,
+    OPEN_VALUE,
+    HIGH_VALUE,
+    LOW_VALUE,
+    CLOSE_VALUE,
+    INFLATION,
+    TRUST
+)
+SELECT
+    r.RECORD_ID,
+    TO_NUMBER(s.O_FOOD_PRICE_INDEX),
+    TO_NUMBER(s.H_FOOD_PRICE_INDEX),
+    TO_NUMBER(s.L_FOOD_PRICE_INDEX),
+    TO_NUMBER(s.C_FOOD_PRICE_INDEX),
+    TO_NUMBER(s.INFLATION_FOOD_PRICE_INDEX),
+    TO_NUMBER(s.TRUST_FOOD_PRICE_INDEX)
+FROM STG_RTFP_RAW s
+JOIN MARKET m
+    ON m.GEO_ID = s.GEO_ID
+JOIN MARKET_PRICE_RECORD r
+    ON r.MARKET_ID = m.MARKET_ID
+   AND r.PRICE_DATE = TO_DATE(s.PRICE_DATE, 'YYYY-MM-DD')
+WHERE s.O_FOOD_PRICE_INDEX IS NOT NULL
+   OR s.H_FOOD_PRICE_INDEX IS NOT NULL
+   OR s.L_FOOD_PRICE_INDEX IS NOT NULL
+   OR s.C_FOOD_PRICE_INDEX IS NOT NULL
+   OR s.INFLATION_FOOD_PRICE_INDEX IS NOT NULL
+   OR s.TRUST_FOOD_PRICE_INDEX IS NOT NULL;
+
+
+==

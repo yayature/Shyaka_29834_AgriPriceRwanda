@@ -1,0 +1,101 @@
+SQL> @C:\Users\USER-PC\Desktop\pl\Final_Exam_Project\database\setup\05_verify.sql
+
+CON_NAME                                                                        
+------------------------------                                                  
+CDB$ROOT                                                                        
+
+NAME      DB_UNIQUE_NAME                 LOG_MODE                               
+--------- ------------------------------ ------------                           
+ORCL      orcl                           ARCHIVELOG                             
+
+Database log mode              Archive Mode
+Automatic archival             Enabled
+Archive destination            USE_DB_RECOVERY_FILE_DEST
+Oldest online log sequence     25
+Next log sequence to archive   27
+Current log sequence           27
+
+    CON_ID CON_NAME                       OPEN MODE  RESTRICTED                 
+---------- ------------------------------ ---------- ----------                 
+         2 PDB$SEED                       READ ONLY  NO                         
+         3 ORCLPDB                        READ WRITE NO                         
+         4 GROUPD_29834_YANNICK_AGRI_DB   READ WRITE NO                         
+
+NAME                                                                            
+--------------------------------------------------------------------------------
+OPEN_MODE  RES                                                                  
+---------- ---                                                                  
+GROUPD_29834_YANNICK_AGRI_DB                                                    
+READ WRITE NO                                                                   
+                                                                                
+
+
+Session altered.
+
+
+CON_NAME                                                                        
+------------------------------                                                  
+GROUPD_29834_YANNICK_AGRI_DB                                                    
+
+USERNAME                                                                        
+--------------------------------------------------------------------------------
+ACCOUNT_STATUS                   DEFAULT_TABLESPACE                             
+-------------------------------- ------------------------------                 
+TEMPORARY_TABLESPACE                                                            
+------------------------------                                                  
+YANNICK_ADMIN                                                                   
+OPEN                             AGRI_DATA                                      
+AGRI_TEMP                                                                       
+                                                                                
+
+
+GRANTEE                                                                         
+--------------------------------------------------------------------------------
+GRANTED_ROLE                                                                    
+--------------------------------------------------------------------------------
+YANNICK_ADMIN                                                                   
+PDB_DBA                                                                         
+                                                                                
+
+
+TABLESPACE_NAME                 MAX_BYTES                                       
+------------------------------ ----------                                       
+AGRI_DATA                              -1                                       
+AGRI_IDX                               -1                                       
+
+
+TABLESPACE_NAME                                                                 
+------------------------------                                                  
+FILE_NAME                                                                       
+--------------------------------------------------------------------------------
+   SIZE_MB AUT MAX_SIZE_MB NEXT_EXTENT_MB                                       
+---------- --- ----------- --------------                                       
+AGRI_DATA                                                                       
+C:\APP\ORADATA\ORCL\GROUPD_29834_YANNICK_AGRI_DB\AGRI_DATA01.DBF                
+       100 YES        1024             10                                       
+                                                                                
+AGRI_IDX                                                                        
+C:\APP\ORADATA\ORCL\GROUPD_29834_YANNICK_AGRI_DB\AGRI_IDX01.DBF                 
+        50 YES         500             10                                       
+
+TABLESPACE_NAME                                                                 
+------------------------------                                                  
+FILE_NAME                                                                       
+--------------------------------------------------------------------------------
+   SIZE_MB AUT MAX_SIZE_MB NEXT_EXTENT_MB                                       
+---------- --- ----------- --------------                                       
+                                                                                
+
+
+TABLESPACE_NAME                                                                 
+------------------------------                                                  
+FILE_NAME                                                                       
+--------------------------------------------------------------------------------
+   SIZE_MB AUT MAX_SIZE_MB NEXT_EXTENT_MB                                       
+---------- --- ----------- --------------                                       
+AGRI_TEMP                                                                       
+C:\APP\ORADATA\ORCL\GROUPD_29834_YANNICK_AGRI_DB\AGRI_TEMP01.DBF                
+        50 YES         500             10                                       
+                                                                                
+
+SQL> SPOOL OFF

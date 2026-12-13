@@ -1,0 +1,27 @@
+
+/*
+    Project: AgriPrice Rwanda
+    Phase: VI - Advanced Programming and Auditing
+    Task: Protect DISTRICT table
+
+    Name: Shyaka Ntaganda Yannick
+    Student ID: 29834
+    Group: D
+*/
+
+CREATE OR REPLACE TRIGGER TRG_DISTRICT_RESTRICTION
+BEFORE INSERT OR UPDATE OR DELETE
+ON DISTRICT
+FOR EACH ROW
+BEGIN
+    IF INSERTING THEN
+        PRC_ENFORCE_EMPLOYEE_RULE('DISTRICT', 'INSERT');
+
+    ELSIF UPDATING THEN
+        PRC_ENFORCE_EMPLOYEE_RULE('DISTRICT', 'UPDATE');
+
+    ELSIF DELETING THEN
+        PRC_ENFORCE_EMPLOYEE_RULE('DISTRICT', 'DELETE');
+    END IF;
+END;
+/

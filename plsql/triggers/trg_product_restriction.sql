@@ -1,0 +1,27 @@
+
+/*
+    Project: AgriPrice Rwanda
+    Phase: VI - Advanced Programming and Auditing
+    Task: Protect PRODUCT table
+
+    Name: Shyaka Ntaganda Yannick
+    Student ID: 29834
+    Group: D
+*/
+
+CREATE OR REPLACE TRIGGER TRG_PRODUCT_RESTRICTION
+BEFORE INSERT OR UPDATE OR DELETE
+ON PRODUCT
+FOR EACH ROW
+BEGIN
+    IF INSERTING THEN
+        PRC_ENFORCE_EMPLOYEE_RULE('PRODUCT', 'INSERT');
+
+    ELSIF UPDATING THEN
+        PRC_ENFORCE_EMPLOYEE_RULE('PRODUCT', 'UPDATE');
+
+    ELSIF DELETING THEN
+        PRC_ENFORCE_EMPLOYEE_RULE('PRODUCT', 'DELETE');
+    END IF;
+END;
+/

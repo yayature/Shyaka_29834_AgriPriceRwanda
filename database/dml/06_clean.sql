@@ -1,0 +1,141 @@
+
+/*
+    ============================================================
+    Project: AgriPrice Rwanda
+    File: 06_clean.sql
+    Student ID: 29834
+    Purpose: Data quality checks and validation of staging data
+    Source Table: STG_RTFP_RAW
+    ============================================================
+*/
+
+-- 1. Check total records in the staging table
+SELECT COUNT(*) AS TOTAL_RECORDS
+FROM STG_RTFP_RAW;
+
+
+-- 2. Check required metadata completeness
+SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+    COUNT(ISO3) AS ISO3_PRESENT,
+    COUNT(COUNTRY) AS COUNTRY_PRESENT,
+    COUNT(MKT_NAME) AS MARKET_NAME_PRESENT,
+    COUNT(PRICE_DATE) AS PRICE_DATE_PRESENT,
+    COUNT(GEO_ID) AS GEO_ID_PRESENT
+FROM STG_RTFP_RAW;
+
+
+-- 3. Check duplicate market observations
+SELECT
+    GEO_ID,
+    PRICE_DATE,
+    COUNT(*) AS DUPLICATE_COUNT
+FROM STG_RTFP_RAW
+GROUP BY GEO_ID, PRICE_DATE
+HAVING COUNT(*) > 1;
+
+
+-- 4. Check invalid or missing dates
+SELECT COUNT(*) AS INVALID_DATES
+FROM STG_RTFP_RAW
+WHERE PRICE_DATE IS NULL
+   OR VALIDATE_CONVERSION(
+          PRICE_DATE AS DATE,
+          'YYYY-MM-DD'
+      ) = 0;
+
+
+-- 5. Check currency consistency
+SELECT
+    CURRENCY,
+    COUNT(*) AS RECORDS
+FROM STG_RTFP_RAW
+GROUP BY CURRENCY;
+
+
+-- 6. Check country consistency
+SELECT
+    ISO3,
+    COUNTRY,
+    COUNT(*) AS RECORDS
+FROM STG_RTFP_RAW
+GROUP BY ISO3, COUNTRY;
+
+
+-- 7. Check geographical coordinate validity
+SELECT COUNT(*) AS INVALID_COORDINATES
+FROM STG_RTFP_RAW
+WHERE (LAT IS NOT NULL AND
+       (VALIDATE_CONVERSION(LAT AS NUMBER) = 0
+        OR (VALIDATE_CONVERSION(LAT AS NUMBER) = 1
+            AND TO_NUMBER(LAT) NOT BETWEEN -90 AND 90)))
+   OR (LON IS NOT NULL AND
+       (VALIDATE_CONVERSION(LON AS NUMBER) = 0
+        OR (VALIDATE_CONVERSION(LON AS NUMBER) = 1
+            AND TO_NUMBER(LON) NOT BETWEEN -180 AND 180)));
+
+
+-- 8. Check negative direct product prices
+SELECT COUNT(*) AS NEGATIVE_PRICE_VALUES
+FROM STG_RTFP_RAW
+UNPIVOT (
+    PRICE_VALUE FOR PRODUCT_COLUMN IN (
+        BANANAS,
+        BEANS,
+        CABBAGE,
+        CASSAVA,
+        CASSAVA_FLOUR,
+        CASSAVA_LEAVES,
+        MAIZE,
+        MAIZE_FAO,
+        MAIZE_FLOUR,
+        MEAT_BEEF,
+        POTATOES,
+        RICE,
+        SORGHUM
+    )
+)
+WHERE VALIDATE_CONVERSION(PRICE_VALUE AS NUMBER) = 1
+  AND TO_NUMBER(PRICE_VALUE) < 0;
+
+
+-- 9. Check invalid numeric product prices
+SELECT COUNT(*) AS INVALID_PRODUCT_PRICES
+FROM STG_RTFP_RAW
+UNPIVOT (
+    PRICE_VALUE FOR PRODUCT_COLUMN IN (
+        BANANAS,
+        BEANS,
+        CABBAGE,
+        CASSAVA,
+        CASSAVA_FLOUR,
+        CASSAVA_LEAVES,
+        MAIZE,
+        MAIZE_FAO,
+        MAIZE_FLOUR,
+        MEAT_BEEF,
+        POTATOES,
+        RICE,
+        SORGHUM
+    )
+)
+WHERE PRICE_VALUE IS NOT NULL
+  AND VALIDATE_CONVERSION(PRICE_VALUE AS NUMBER) = 0;
+
+
+-- 10. Check product price availability
+SELECT
+    COUNT(BANANAS) AS BANANAS,
+    COUNT(BEANS) AS BEANS,
+    COUNT(CABBAGE) AS CABBAGE,
+    COUNT(CASSAVA) AS CASSAVA,
+    COUNT(CASSAVA_FLOUR) AS CASSAVA_FLOUR,
+    COUNT(CASSAVA_LEAVES) AS CASSAVA_LEAVES,
+    COUNT(MAIZE) AS MAIZE,
+    COUNT(MAIZE_FAO) AS MAIZE_FAO,
+    COUNT(MAIZE_FLOUR) AS MAIZE_FLOUR,
+    COUNT(MEAT_BEEF) AS BEEF,
+    COUNT(POTATOES) AS POTATOES,
+    COUNT(RICE) AS RICE,
+    COUNT(SORGHUM) AS SORGHUM
+FROM STG_RTFP_RAW;

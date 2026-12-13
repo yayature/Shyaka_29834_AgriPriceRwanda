@@ -1,0 +1,28 @@
+
+/*  Project: AgriPrice Rwanda
+    Student Name: Shyaka Ntaganda Yannick
+    Student ID: 29834
+    Group: D
+    Query 2: Compare each product price with its previous observation.
+*/
+
+SELECT
+    P.PRODUCT_NAME,
+    MPR.PRICE_DATE,
+    PP.OBSERVED_PRICE,
+    LAG(PP.OBSERVED_PRICE) OVER (
+        PARTITION BY PP.PRODUCT_ID
+        ORDER BY MPR.PRICE_DATE
+    ) AS PREVIOUS_PRICE,
+    PP.OBSERVED_PRICE -
+    LAG(PP.OBSERVED_PRICE) OVER (
+        PARTITION BY PP.PRODUCT_ID
+        ORDER BY MPR.PRICE_DATE
+    ) AS PRICE_DIFFERENCE
+FROM PRODUCT_PRICE PP
+JOIN PRODUCT P
+    ON PP.PRODUCT_ID = P.PRODUCT_ID
+JOIN MARKET_PRICE_RECORD MPR
+    ON PP.RECORD_ID = MPR.RECORD_ID
+ORDER BY P.PRODUCT_NAME, MPR.PRICE_DATE;
+
